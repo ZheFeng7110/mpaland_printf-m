@@ -1,0 +1,61 @@
+name: Build and Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: macOS
+            os: macos-latest
+          - name: Windows
+            os: windows-latest
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup mcpp
+        uses: mcpp-community/setup-mcpp@v1
+        with:
+          cache: true
+          toolchains: |
+            llvm
+
+      - name: Build library
+        run: mcpp build
+
+      - name: Run tests
+        run: mcpp test
+
+      - name: Test example (basic)
+        shell: bash
+        run: |
+          cd examples/basic
+          mcpp run
+
+      - name: Test template (basic)
+        shell: bash
+        run: |
+          rm -rf tmp-template-test
+          cp -r templates/basic tmp-template-test
+          sed -e 's/{{project.name}}/tmpl-smoke/g' \
+              -e 's|{{self.name}} = "{{self.version}}"|zhefeng7110.mwrap.mpaland_printf = { path = ".." }|' \
+              templates/basic/mcpp.toml.in > tmp-template-test/mcpp.toml
+          sed -e 's/{{project.name}}/tmpl-smoke/g' \
+              templates/basic/src/main.cpp.in > tmp-template-test/src/main.cpp
+          rm -f tmp-template-test/mcpp.toml.in tmp-template-test/src/main.cpp.in
+          (cd tmp-template-test && mcpp run)
+          rm -rf tmp-template-test
