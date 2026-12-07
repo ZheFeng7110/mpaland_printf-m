@@ -1,155 +1,143 @@
 # Architecture
 
-> A minimal mcpp C++23 module library template.
+> Dual-mode C/C++ header and C++23 module wrapper for `mpaland/printf` (v4.2.2) under `mcpp`.
 > [English](architecture.md) · [简体中文](architecture.zh.md) · [繁體中文](architecture.zh.hant.md)
+
+For the detailed design rationale and `mwrap` compliance assessment, see [ADR-0001](adr/0001-mwrap-architecture.md).
 
 ## Goal
 
-The repository expresses four things and nothing more:
+This repository packages Marco Paland's `mpaland/printf` (`v4.2.2`, MIT) as `zhefeng7110.mwrap.mpaland_printf` (`Apache-2.0` wrapper) for `mcpp`, supporting three consumption modes:
 
-- `.xlings.json` declares the project tool environment (which mcpp version builds this).
-- `mcpp.toml` declares the C++23 module library and its test dependencies; runtime
-  dependencies are added as needed.
-- `templates/` declares the project templates the library ships to its users.
-- `mcpp build`, `mcpp test`, `mcpp run` verify the library, the unit tests and the example.
-
-## mcpp Conventions
-
-- Sources are globbed from `src/**/*.{cppm,cpp,cc,c,S,s,asm}` by default.
-- With `src/*.cppm` and no `src/main.cpp`, mcpp infers a **lib** target named after the
-  package (`Inferred target mylib (lib from .cppm in src/)`). Write `[targets.<name>]`
-  explicitly only when you need to override that.
-- The lib-root module defaults to `src/<last segment of the package name>.cppm`; `[lib] path`
-  overrides the location.
-- Dependencies go in `[dependencies]` or `[dependencies.<namespace>]`; test-only ones go in
-  `[dev-dependencies]` (`mcpp build` ignores those — only `mcpp test` resolves them).
-- Unit tests live in `tests/**/*.cpp` and are discovered by `mcpp test`, one binary per file.
-  Test files contain `TEST(...)` cases only — never their own `main()`.
-- The default build profile is `dev` (`-O0 -g`); `mcpp build --release` produces the optimized
-  build. The C++ standard defaults to `c++23` and belongs in `[package] standard`, never in
-  `cxxflags`.
-- `mcpp.lock` is not committed here: it is a library, so the versions that matter are the
-  consumer's. Applications generated from `templates/` may want to commit theirs.
+- **C callers**: `#include <printf.h>` with upstream macro aliases (`printf` -> `printf_`, etc.).
+- **C++ header callers**: `#include <mpaland/printf.hpp>` with macros `#undef`'d and `inline` wrappers in `namespace mpaland`.
+- **C++23 module callers**: `import zhefeng7110.mwrap.mpaland_printf;` exporting `mpaland::*`.
 
 ## Layout
 
 ```text
 .
-├── .xlings.json
-├── mcpp.toml
-├── src/mylib.cppm
-├── tests/mylib_test.cpp
+├── .gitattributes              # upstream/** -text (preserves upstream line endings & LICENSE bytes)
+├── .xlings.json                # pins the project-env mcpp version
+├── LICENSE                     # Apache-2.0 (wrapper)
+├── NOTICE                      # wrapper attribution
+├── mcpp.toml                   # package, build, dev-dependencies, mwrap metadata, runtime.deploy
+├── include/mpaland/printf.hpp  # C++ header wrapper (undefs macros, defines mpaland::*)
+├── src/mpaland_printf.cppm     # C++23 module unit (exports zhefeng7110.mwrap.mpaland_printf)
+├── upstream/printf/            # vendored mpaland/printf @ v4.2.2 via git subtree --squash
+├── tests/
+│   ├── header_smoke_test.cpp   # mtest suite for <mpaland/printf.hpp> and macro hygiene
+│   └── module_smoke_test.cpp   # mtest suite for zhefeng7110.mwrap.mpaland_printf
 ├── examples/basic/
-│   ├── mcpp.toml
+│   ├── mcpp.toml               # standalone consumer via path = "../.."
 │   └── src/main.cpp
-├── templates/
-│   ├── basic/                # default template: console app
-│   │   ├── template.toml
-│   │   ├── mcpp.toml.in
-│   │   ├── src/main.cpp.in
-│   │   └── .gitignore
-│   └── lib/                  # downstream module library + gtest
-│       ├── template.toml
-│       ├── mcpp.toml.in
-│       ├── src/lib.cppm.in
-│       └── tests/lib_test.cpp.in
-├── tools/template_smoke.sh
-└── .github/workflows/{ci-linux,ci-macos,ci-windows}.yml
+├── templates/basic/            # default console app template
+│   ├── template.toml
+│   ├── mcpp.toml.in
+│   ├── src/main.cpp.in
+│   └── .gitignore
+└── docs/
+    ├── architecture*.md
+    └── adr/0001-mwrap-architecture*.md
 ```
 
-## The Root Package
+## Package & Build Configuration
+
+`mcpp.toml` declares the package identity, explicit C/C++ build inputs, test dependency, `mwrap` metadata, and license deployment:
 
 ```toml
 [package]
-namespace = "mcpplibs"
-name      = "mylib"
-version   = "0.1.0"
+namespace   = "zhefeng7110.mwrap"
+name        = "mpaland_printf"
+version     = "4.2.2"
+license     = "Apache-2.0"
+platforms   = ["linux", "macos", "windows"]
+
+[targets.mpaland_printf]
+kind = "lib"
+
+[build]
+sources      = ["src/mpaland_printf.cppm", "upstream/printf/printf.c"]
+include_dirs = ["include", "upstream/printf"]
+c_standard   = "c99"
 
 [dev-dependencies]
-gtest = "1.15.2"
+mcpplibs.mtest = "0.11.3"
+
+[package.metadata.mwrap]
+upstream-version = "4.2.2"
 ```
 
-Every package has a two-part identity: a **namespace** and a **name**. `namespace = "mcpplibs"`
-plus `name = "mylib"` means consumers write `mylib = "0.1.0"` under `[dependencies.mcpplibs]`
-(or as a bare name — `mcpplibs` is the default namespace mcpp searches first).
+Key configuration points:
 
-`src/mylib.cppm` exports the module `mcpplibs.mylib`. It re-exports nothing: a dependency is
-imported where it is used, not forwarded through the root module, unless the public API
-genuinely exposes that dependency's types.
+- **Explicit `sources`**: listing `src/mpaland_printf.cppm` and `upstream/printf/printf.c` prevents `upstream/printf/test/*.c` from being compiled into the library target.
+- **Exported `include_dirs`**: `include` and `upstream/printf` are exported to downstream consumers so both `<mpaland/printf.hpp>` and `<printf.h>` resolve.
+- **C standard**: `upstream/printf/printf.c` is compiled with `c_standard = "c99"`.
+- **License deployment**: `[[runtime.deploy]]` copies `LICENSE`, `NOTICE`, `upstream/printf/README.md`, and `upstream/printf/LICENSE` into `licenses/mpaland_printf`.
 
-## Adding Dependencies
+## Dual-Mode Wrapper Design
 
-Declare the dependency in the root `mcpp.toml`:
+### 1. Upstream Vendoring (`upstream/printf/`)
 
-```toml
-[dependencies.mcpplibs]
-cmdline = "0.0.2"
-```
+`upstream/printf/` is vendored from `https://github.com/mpaland/printf.git` tag `v4.2.2` via `git subtree add --prefix=upstream/printf --squash`. `.gitattributes` sets `upstream/** -text` so upstream source and `LICENSE` bytes are preserved verbatim without CRLF conversion.
 
-and import it where you need it:
+### 2. C Compatibility (`<printf.h>`)
+
+C translation units include `<printf.h>` directly and use the upstream macro API (`printf` -> `printf_`, `sprintf` -> `sprintf_`, `snprintf` -> `snprintf_`, `vsnprintf` -> `vsnprintf_`, `vprintf` -> `vprintf_`, plus `fctprintf` and `vfctprintf`).
+
+### 3. C++ Header Wrapper (`include/mpaland/printf.hpp`)
+
+Upstream `printf.h` defines global macros (`printf`, `sprintf`, `snprintf`, `vsnprintf`, `vprintf`) that collide with `<cstdio>` / `import std;` in C++ and cannot be exported from a C++23 module. `include/mpaland/printf.hpp`:
+
+1. Includes `<printf.h>`.
+2. Immediately `#undef`s `printf`, `sprintf`, `snprintf`, `vsnprintf`, and `vprintf`.
+3. Defines 7 `inline` forwarding functions in `namespace mpaland`:
+   `printf`, `vprintf`, `sprintf`, `snprintf`, `vsnprintf`, `fctprintf`, and `vfctprintf`.
+   - Format-checking attributes (`ATTR_PRINTF` / `ATTR_VPRINTF`) are preserved on these wrappers, then `#undef`'d at the end of the header so no helper macros leak.
+   - Because upstream `v4.2.2` has no `vsprintf_`, `mpaland::sprintf` forwards via `va_list` to `::vsnprintf_(buffer, static_cast<size_t>(-1), format, va)`, matching upstream `sprintf_` behavior.
+
+### 4. C++23 Module (`src/mpaland_printf.cppm`)
+
+`src/mpaland_printf.cppm` includes `<mpaland/printf.hpp>` in the **Global Module Fragment** (`module;`) and re-exports the `mpaland` API in `export module zhefeng7110.mwrap.mpaland_printf;`:
 
 ```cpp
-import mcpplibs.cmdline;
+module;
+#include <mpaland/printf.hpp>
+
+export module zhefeng7110.mwrap.mpaland_printf;
+
+export namespace mpaland {
+using mpaland::printf;
+using mpaland::vprintf;
+using mpaland::sprintf;
+using mpaland::snprintf;
+using mpaland::vsnprintf;
+using mpaland::fctprintf;
+using mpaland::vfctprintf;
+} // namespace mpaland
 ```
 
-`export import` is not the default. Only re-export when your public API hands out types that
-belong to the dependency.
+Placing `#include <mpaland/printf.hpp>` in the GMF keeps the inline wrappers attached to the global module for ODR consistency when headers and modules are mixed.
 
-## The Example Package
+### Consumer Contracts
 
-`examples/basic` is a standalone mcpp package that consumes the root library through a path
-dependency:
+- **Include before import**: When mixing `#include <mpaland/printf.hpp>` (or `<printf.h>`) and `import` in the same translation unit, place all `#include` directives before the first `import`.
+- **`_putchar` linkage**: In the default build, `printf_` and `vprintf_` call `extern "C" void _putchar(char character)`. Consumers must provide a single global definition of `_putchar` in their binary.
 
-```toml
-[dependencies.mcpplibs]
-mylib = { path = "../.." }
-```
+## Tests, Example & Template
 
-Run it:
+- **Smoke tests (`tests/`)**:
+  - `tests/header_smoke_test.cpp` and `tests/module_smoke_test.cpp` use `mcpplibs.mtest` (`UTest`, no `main()`) and a `_putchar` capture buffer to test all 7 `mpaland::*` APIs.
+  - `tests/header_smoke_test.cpp` also verifies via `#ifdef` that `printf`, `sprintf`, `snprintf`, `vsnprintf`, and `vprintf` are no longer defined as macros after `#include <mpaland/printf.hpp>`.
+- **Example (`examples/basic/`)**:
+  - Standalone mcpp package depending on `zhefeng7110.mwrap.mpaland_printf = { path = "../.." }`, verifying external manifest resolution, module import, and `_putchar` linkage.
+- **Template (`templates/basic/`)**:
+  - Marked `default = true` in `template.toml`. Renders `mcpp.toml.in` and `src/main.cpp.in` using `{{project.name}}`, `{{self.name}}`, and `{{self.version}}` into a runnable console application with a `_putchar` implementation.
+
+## Verification
 
 ```bash
-cd examples/basic
-mcpp run
-```
-
-It exists to prove the library is usable *from the outside* — with its own manifest and its own
-resolution — which importing from `tests/` cannot show.
-
-## Templates
-
-`templates/<name>/` is how a library ships project scaffolds to its users:
-`mcpp new myapp --template mylib` renders one into a new project, and the template version
-tracks the library version automatically.
-
-- `template.toml` — `description`, at most one `default = true` across all templates, and an
-  optional `post_message` printed after generation. It is metadata; it is never copied.
-- `*.in` — rendered, then the suffix is stripped. Placeholders: `{{project.name}}`,
-  `{{self.name}}`, `{{self.version}}`.
-- Everything else — copied verbatim.
-
-Templates are pure data: mcpp renders and copies, and runs no hooks or scripts. File *names*
-are not rendered, only file contents — that is why the `lib` template ships `src/lib.cppm` and
-points `[lib] path` at it instead of relying on the `src/<package name>.cppm` convention.
-
-If a rendered `mcpp.toml` does not declare a dependency on the shipping library, mcpp injects
-one; the templates here declare it explicitly via `{{self.version}}`, so nothing is injected.
-
-`tools/template_smoke.sh` renders every template the way `mcpp new` does, repoints the
-dependency at this checkout (so templates are verified before a release exists in the index),
-then builds it — and runs it when the template produced a binary.
-
-## CI
-
-Three workflows, one per platform (`.github/workflows/ci-{linux,macos,windows}.yml`), each
-running the same path a new user walks:
-
-```bash
-xlings install -y        # project-env mcpp, at the .xlings.json pin
 mcpp build
 mcpp test
 cd examples/basic && mcpp run
-bash tools/template_smoke.sh
 ```
-
-Splitting per platform keeps one badge and one log per OS, so a macOS or Windows regression
-cannot hide behind a green Linux run.
