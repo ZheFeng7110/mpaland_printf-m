@@ -1,0 +1,5 @@
+# normalize line endings (LF in repository and working tree)
+* text=auto eol=lf
+
+# mark the vendored test framework as third party code
+test/catch_amalgamated.* linguist-vendored
