@@ -1,0 +1,11 @@
+mpaland_printf-m (zhefeng7110.mwrap.mpaland_printf)
+Copyright (c) 2026 ZheFeng7110 and mcpp-community contributors
+
+The wrapper layer in this repository (including include/, src/, tests/,
+examples/, templates/, mcpp.toml, and docs/) is licensed under the
+Apache License, Version 2.0. See LICENSE for the full license text.
+
+This package bundles upstream source code from:
+  mpaland/printf (v4.2.2) — https://github.com/mpaland/printf
+  Copyright (c) 2014-2026 Marco Paland (info@paland.com), PALANDesign Hannover, Germany
+  Licensed under the MIT License (MIT). See upstream/printf/LICENSE for details.

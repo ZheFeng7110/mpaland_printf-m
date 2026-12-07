@@ -1,0 +1,4 @@
+target/
+gcm.cache/
+mcpp.lock
+.xlings/

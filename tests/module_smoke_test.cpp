@@ -1,0 +1,105 @@
+#include <cstdarg>
+
+import std;
+import mcpplibs.mtest;
+import zhefeng7110.mwrap.mpaland_printf;
+
+using namespace mcpplibs::mtest;
+
+namespace {
+
+std::string g_putchar_buf;
+
+struct PutcharGuard {
+    PutcharGuard() { g_putchar_buf.clear(); }
+};
+
+int call_vprintf(const char* fmt, ...) {
+    va_list va;
+    va_start(va, fmt);
+    const int ret = mpaland::vprintf(fmt, va);
+    va_end(va);
+    return ret;
+}
+
+int call_vsnprintf(char* buf, std::size_t count, const char* fmt, ...) {
+    va_list va;
+    va_start(va, fmt);
+    const int ret = mpaland::vsnprintf(buf, count, fmt, va);
+    va_end(va);
+    return ret;
+}
+
+int call_vfctprintf(void (*out)(char, void*), void* arg, const char* fmt, ...) {
+    va_list va;
+    va_start(va, fmt);
+    const int ret = mpaland::vfctprintf(out, arg, fmt, va);
+    va_end(va);
+    return ret;
+}
+
+void append_char(char ch, void* arg) {
+    static_cast<std::string*>(arg)->push_back(ch);
+}
+
+} // namespace
+
+extern "C" void _putchar(char character) {
+    g_putchar_buf.push_back(character);
+}
+
+UTest module_smoke{"zhefeng7110.mwrap.mpaland_printf module smoke tests", [] {
+    "printf"_test = [] {
+        PutcharGuard guard;
+        const int n = mpaland::printf("hi %s %d", "mod", 42);
+        expect(eq(n, 9));
+        expect(eq(g_putchar_buf, std::string("hi mod 42")));
+    };
+
+    "vprintf"_test = [] {
+        PutcharGuard guard;
+        const int n = call_vprintf("v=%x", 0x2a);
+        expect(eq(n, 4));
+        expect(eq(g_putchar_buf, std::string("v=2a")));
+    };
+
+    "sprintf"_test = [] {
+        char buf[64]{};
+        const int n = mpaland::sprintf(buf, "%s:%d", "sp", 123);
+        expect(eq(n, 6));
+        expect(eq(std::string(buf), std::string("sp:123")));
+    };
+
+    "snprintf"_test = [] {
+        char buf[8]{};
+        const int n = mpaland::snprintf(buf, sizeof(buf), "abcdef");
+        expect(eq(n, 6));
+        expect(eq(std::string(buf), std::string("abcdef")));
+
+        char small[4]{};
+        const int trunc = mpaland::snprintf(small, sizeof(small), "abcdef");
+        expect(eq(trunc, 6));
+        expect(eq(std::string(small), std::string("abc")));
+    };
+
+    "vsnprintf"_test = [] {
+        char buf[32]{};
+        const int n = call_vsnprintf(buf, sizeof(buf), "%u-%s", 7u, "ok");
+        expect(eq(n, 4));
+        expect(eq(std::string(buf), std::string("7-ok")));
+    };
+
+    "fctprintf"_test = [] {
+        std::string out;
+        const int n = mpaland::fctprintf(append_char, &out, "fct:%d", 99);
+        expect(eq(n, 6));
+        expect(eq(out, std::string("fct:99")));
+    };
+
+    "vfctprintf"_test = [] {
+        std::string out;
+        const int n = call_vfctprintf(append_char, &out, "vfct:%s", "yes");
+        expect(eq(n, 8));
+        expect(eq(out, std::string("vfct:yes")));
+    };
+}};

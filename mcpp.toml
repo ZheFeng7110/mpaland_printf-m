@@ -1,11 +1,40 @@
+# Module wrapper; dual-mode (C/C++ headers + C++23 module). See docs/adr/0001-mwrap-architecture.md.
 [package]
-namespace   = "mcpplibs"
-name        = "mylib"
-version     = "0.1.0"
-description = "A small C++23 module library scaffold for mcpplibs"
+namespace   = "zhefeng7110.mwrap"
+name        = "mpaland_printf"
+version     = "4.2.2"
+description = "mpaland/printf 4.2.2 C/C++ header and C++23 module wrapper for mcpp (import zhefeng7110.mwrap.mpaland_printf;)"
 license     = "Apache-2.0"
-authors     = ["mcpplibs"]
-repo        = "https://github.com/mcpplibs/mylib"
+authors     = ["ZheFeng7110", "mcpp-community"]
+repo        = "https://github.com/ZheFeng7110/mpaland_printf-m"
+platforms   = ["linux", "macos", "windows"]
+
+[targets.mpaland_printf]
+kind = "lib"
+
+[build]
+sources      = ["src/mpaland_printf.cppm", "upstream/printf/printf.c"]
+include_dirs = ["include", "upstream/printf"]
+c_standard   = "c99"
 
 [dev-dependencies]
-gtest = "1.15.2"
+mcpplibs.mtest = "0.11.3"
+
+[package.metadata.mwrap]
+upstream-version = "4.2.2"
+
+[[runtime.deploy]]
+from = "LICENSE"
+to   = "licenses/mpaland_printf"
+
+[[runtime.deploy]]
+from = "NOTICE"
+to   = "licenses/mpaland_printf"
+
+[[runtime.deploy]]
+from = "upstream/printf/README.md"
+to   = "licenses/mpaland_printf/upstream/printf"
+
+[[runtime.deploy]]
+from = "upstream/printf/LICENSE"
+to   = "licenses/mpaland_printf/upstream/printf"
