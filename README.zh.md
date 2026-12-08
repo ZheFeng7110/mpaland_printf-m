@@ -21,7 +21,7 @@
 使用默认模板创建新工程：
 
 ```sh
-mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2
+mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2.1
 cd myapp
 mcpp run
 ```
@@ -30,7 +30,7 @@ mcpp run
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = "4.2.2"
+zhefeng7110.mwrap.mpaland_printf = "4.2.2.1"
 ```
 
 ### C++23 模块用法

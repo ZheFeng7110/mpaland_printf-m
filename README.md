@@ -21,7 +21,7 @@ This repository packages Marco Paland's tiny, thread-safe `printf` implementatio
 Create a new project from the default template:
 
 ```sh
-mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2
+mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2.1
 cd myapp
 mcpp run
 ```
@@ -30,7 +30,7 @@ Or add the dependency to an existing `mcpp.toml`:
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = "4.2.2"
+zhefeng7110.mwrap.mpaland_printf = "4.2.2.1"
 ```
 
 ### C++23 Module

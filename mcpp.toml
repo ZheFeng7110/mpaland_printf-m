@@ -2,7 +2,7 @@
 [package]
 namespace   = "zhefeng7110.mwrap"
 name        = "mpaland_printf"
-version     = "4.2.2"
+version     = "4.2.2.1"
 description = "mpaland/printf 4.2.2 C/C++ header and C++23 module wrapper for mcpp (import zhefeng7110.mwrap.mpaland_printf;)"
 license     = "Apache-2.0"
 authors     = ["ZheFeng7110", "mcpp-community"]
