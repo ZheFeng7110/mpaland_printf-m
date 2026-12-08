@@ -26,9 +26,10 @@ jobs:
           - name: Windows (LLVM 23.1.3)
             os: windows-latest
             toolchain: llvm 23.1.3
-          - name: Windows (GCC 16.1.0)
-            os: windows-latest
-            toolchain: gcc 16.1.0
+          # Temporarily disabled pending upstream fix: https://github.com/mcpp-community/mtest/issues/34
+          # - name: Windows (GCC 16.1.0)
+          #   os: windows-latest
+          #   toolchain: gcc 16.1.0
 
     runs-on: ${{ matrix.os }}
 
