@@ -1,0 +1,132 @@
+name: Release
+
+# One immutable source asset per `mwrap-<version>` tag. The tag series is
+# independent of the package version: it never moves, and a wrapper fix
+# publishes the next version instead of replacing assets.
+on:
+  push:
+    tags:
+      - "mwrap-*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish mwrap release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate mwrap tag and manifest
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          assert tag.startswith("mwrap-"), f"Unexpected tag format: {tag}"
+          version = tag.removeprefix("mwrap-")
+
+          manifest = tomllib.loads(Path("mcpp.toml").read_text(encoding="utf-8"))
+          pkg = manifest["package"]
+          assert pkg["namespace"] == "zhefeng7110.mwrap", pkg["namespace"]
+          assert pkg["name"] == "mpaland_printf", pkg["name"]
+          assert pkg["license"] == "Apache-2.0", pkg["license"]
+          assert pkg["version"] == version, (
+              f"Tag version {version!r} does not match mcpp.toml version {pkg['version']!r}"
+          )
+
+          upstream = pkg["metadata"]["mwrap"]["upstream-version"]
+          assert version == upstream or re.fullmatch(
+              re.escape(upstream) + r"\.[1-9][0-9]*", version
+          ), f"Version {version!r} must match upstream {upstream!r} or <upstream>.<rev>"
+
+          assert Path("templates/basic/template.toml").is_file(), "Missing templates/basic/template.toml"
+          for entry in manifest.get("runtime", {}).get("deploy", []):
+              src = Path(entry["from"])
+              assert src.exists(), f"Missing runtime.deploy source: {src}"
+
+          print(f"Validated {pkg['namespace']}.{pkg['name']}@{version} (tag {tag})")
+          PY
+
+      - name: Require successful Build and Tests CI at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          result=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "build-and-tests.yml" \
+            --commit "$GITHUB_SHA" --limit 1 \
+            --json status,conclusion \
+            --jq '.[0] | .status == "completed" and .conclusion == "success"')
+          test "$result" = true || {
+            echo "No successful build-and-tests.yml run found at commit $GITHUB_SHA"
+            exit 1
+          }
+
+      - name: Package immutable source archive and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#mwrap-}"
+          repo_name="${GITHUB_REPOSITORY#*/}"
+          prefix="${repo_name}-${version}"
+          asset="${prefix}.tar.gz"
+
+          git archive --format=tar.gz --prefix="${prefix}/" "$GITHUB_SHA" > "$RUNNER_TEMP/$asset"
+          (cd "$RUNNER_TEMP" && sha256sum "$asset" > "$asset.sha256")
+          sha256=$(awk '{print $1}' "$RUNNER_TEMP/$asset.sha256")
+
+          # Verify required mwrap files are present inside the release archive.
+          tar_list=$(tar -tzf "$RUNNER_TEMP/$asset")
+          for required in \
+            "${prefix}/mcpp.toml" \
+            "${prefix}/LICENSE" \
+            "${prefix}/NOTICE" \
+            "${prefix}/templates/basic/template.toml" \
+            "${prefix}/upstream/printf/LICENSE" \
+            "${prefix}/upstream/printf/README.md"; do
+            grep -qxF "$required" <<< "$tar_list" || {
+              echo "Release archive is missing required file: $required"
+              exit 1
+            }
+          done
+
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; refusing to overwrite immutable assets"
+            exit 1
+          fi
+
+          gh release create "$GITHUB_REF_NAME" \
+            "$RUNNER_TEMP/$asset" \
+            "$RUNNER_TEMP/$asset.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "${repo_name} ${version}" \
+            --notes "$(cat <<EOF
+          Immutable \`mwrap\` source release for \`zhefeng7110.mwrap.mpaland_printf@${version}\`.
+
+          - **Archive**: \`${asset}\`
+          - **SHA256**: \`${sha256}\`
+          - **Contents**: wrapper sources, C/C++ headers, C++23 module unit, vendored \`mpaland/printf\` upstream tree, tests, examples, and shipped \`templates/basic\`.
+          EOF
+          )"
