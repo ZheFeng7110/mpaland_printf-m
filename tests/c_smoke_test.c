@@ -11,6 +11,7 @@
 #error "printf.h must define upstream printf macros in C mode"
 #endif
 
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 static char g_putchar_buf[128];
 static size_t g_putchar_len = 0;
 
@@ -25,6 +26,7 @@ void _putchar(char character) {
         g_putchar_buf[g_putchar_len] = '\0';
     }
 }
+#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
 
 struct StrBuf {
     char data[64];
@@ -39,6 +41,7 @@ static void append_char(char ch, void* arg) {
     }
 }
 
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 static int call_vprintf(const char* fmt, ...) {
     va_list va;
     int ret;
@@ -47,6 +50,7 @@ static int call_vprintf(const char* fmt, ...) {
     va_end(va);
     return ret;
 }
+#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
 
 static int call_vsnprintf(char* buf, size_t count, const char* fmt, ...) {
     va_list va;
@@ -66,6 +70,7 @@ static int call_vfctprintf(void (*out)(char, void*), void* arg, const char* fmt,
     return ret;
 }
 
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 static int test_printf(void) {
     int n;
     reset_putchar_buf();
@@ -85,6 +90,7 @@ static int test_vprintf(void) {
     }
     return 0;
 }
+#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
 
 static int test_sprintf(void) {
     char buf[64] = {0};
@@ -137,12 +143,14 @@ static int test_vfctprintf(void) {
 }
 
 int main(void) {
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
     if (test_printf() != 0) {
         return 1;
     }
     if (test_vprintf() != 0) {
         return 2;
     }
+#endif
     if (test_sprintf() != 0) {
         return 3;
     }

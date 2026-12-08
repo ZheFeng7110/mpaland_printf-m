@@ -11,6 +11,7 @@ using namespace mcpplibs::mtest;
 
 namespace {
 
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 std::string g_putchar_buf;
 
 struct PutcharGuard {
@@ -24,6 +25,7 @@ int call_vprintf(const char* fmt, ...) {
     va_end(va);
     return ret;
 }
+#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
 
 int call_vsnprintf(char* buf, std::size_t count, const char* fmt, ...) {
     va_list va;
@@ -47,11 +49,14 @@ void append_char(char ch, void* arg) {
 
 } // namespace
 
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 extern "C" void _putchar(char character) {
     g_putchar_buf.push_back(character);
 }
+#endif
 
 UTest header_smoke{"mpaland/printf.hpp smoke tests", [] {
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
     "printf"_test = [] {
         PutcharGuard guard;
         const int n = mpaland::printf("hi %s %d", "hdr", 42);
@@ -65,6 +70,7 @@ UTest header_smoke{"mpaland/printf.hpp smoke tests", [] {
         expect(eq(n, 4));
         expect(eq(g_putchar_buf, std::string("v=2a")));
     };
+#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
 
     "sprintf"_test = [] {
         char buf[64]{};
@@ -104,5 +110,22 @@ UTest header_smoke{"mpaland/printf.hpp smoke tests", [] {
         const int n = call_vfctprintf(append_char, &out, "vfct:%s", "yes");
         expect(eq(n, 8));
         expect(eq(out, std::string("vfct:yes")));
+    };
+
+    "feature_flags"_test = [] {
+        char buf[64]{};
+        mpaland::snprintf(buf, sizeof(buf), "%.2f", 3.14);
+#ifdef PRINTF_DISABLE_SUPPORT_FLOAT
+        expect(eq(std::string(buf), std::string("f")));
+#else
+        expect(eq(std::string(buf), std::string("3.14")));
+#endif
+
+        mpaland::snprintf(buf, sizeof(buf), "%.1e", 10.0);
+#if defined(PRINTF_DISABLE_SUPPORT_FLOAT) || defined(PRINTF_DISABLE_SUPPORT_EXPONENTIAL)
+        expect(eq(std::string(buf), std::string("e")));
+#else
+        expect(eq(std::string(buf), std::string("1.0e+01")));
+#endif
     };
 }};

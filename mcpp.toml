@@ -17,6 +17,14 @@ sources      = ["src/mpaland_printf.cppm", "upstream/printf/printf.c"]
 include_dirs = ["include", "upstream/printf"]
 c_standard   = "c99"
 
+[features]
+default             = []
+disable-float       = { defines = ["PRINTF_DISABLE_SUPPORT_FLOAT"] }
+disable-exponential = { defines = ["PRINTF_DISABLE_SUPPORT_EXPONENTIAL"] }
+disable-long-long   = { defines = ["PRINTF_DISABLE_SUPPORT_LONG_LONG"] }
+disable-ptrdiff-t   = { defines = ["PRINTF_DISABLE_SUPPORT_PTRDIFF_T"] }
+disable-putchar     = { defines = ["PRINTF_DISABLE_SUPPORT_PUTCHAR"] }
+
 [dev-dependencies]
 mcpplibs.mtest = "0.11.3"
 

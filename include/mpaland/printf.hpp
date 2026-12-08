@@ -11,6 +11,7 @@
 
 namespace mpaland {
 
+#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 ATTR_PRINTF(1, 2)
 inline int printf(const char* format, ...) {
     va_list va;
@@ -24,6 +25,7 @@ ATTR_VPRINTF(1)
 inline int vprintf(const char* format, va_list va) {
     return ::vprintf_(format, va);
 }
+#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
 
 ATTR_PRINTF(2, 3)
 inline int sprintf(char* buffer, const char* format, ...) {
