@@ -8,6 +8,7 @@ license     = "Apache-2.0"
 authors     = ["ZheFeng7110", "mcpp-community"]
 repo        = "https://github.com/ZheFeng7110/mpaland_printf-m"
 platforms   = ["linux", "macos", "windows"]
+mcpp        = ">=2026.12.9.1"
 
 [targets.mpaland_printf]
 kind = "lib"
@@ -24,6 +25,32 @@ disable-exponential = { defines = ["PRINTF_DISABLE_SUPPORT_EXPONENTIAL"] }
 disable-long-long   = { defines = ["PRINTF_DISABLE_SUPPORT_LONG_LONG"] }
 disable-ptrdiff-t   = { defines = ["PRINTF_DISABLE_SUPPORT_PTRDIFF_T"] }
 disable-putchar     = { defines = ["PRINTF_DISABLE_SUPPORT_PUTCHAR"] }
+
+[defines.PRINTF_NTOA_BUFFER_SIZE]
+type    = "integer"
+default = 32
+suffix  = "U"
+min     = 1
+scope   = "private"
+
+[defines.PRINTF_FTOA_BUFFER_SIZE]
+type    = "integer"
+default = 32
+suffix  = "U"
+min     = 1
+scope   = "private"
+
+[defines.PRINTF_DEFAULT_FLOAT_PRECISION]
+type    = "integer"
+default = 6
+suffix  = "U"
+min     = 0
+scope   = "private"
+
+[defines.PRINTF_MAX_FLOAT]
+type    = "string"
+default = "1e9"
+scope   = "private"
 
 [dev-dependencies]
 mcpplibs.mtest = "0.11.3"

@@ -74,6 +74,24 @@ int main() {
 
 C 程式碼可直接 `#include <printf.h>`，沿用上游原有的巨集 API（`printf` 展開為 `printf_` 等）。
 
+## 設定項目
+
+上游 `printf_config_template.h` 中的全部編譯期設定均已透過 `mcpp` 的 `[features]`（[ADR-0002](docs/adr/0002-boolean-macro-features.zh.md)）與 `[defines.<MACRO>]`（[ADR-0003](docs/adr/0003-assignable-macro-defines.zh.md)，需要 `mcpp >= 2026.12.9.1`）提供：
+
+- **布林特性**（`default = []`）：`disable-float`、`disable-exponential`、`disable-long-long`、`disable-ptrdiff-t`、`disable-putchar`。
+- **可賦值巨集**（`scope = "private"`）：
+  - `PRINTF_NTOA_BUFFER_SIZE`（`integer`，預設 `32U`，`min = 1`）
+  - `PRINTF_FTOA_BUFFER_SIZE`（`integer`，預設 `32U`，`min = 1`）
+  - `PRINTF_DEFAULT_FLOAT_PRECISION`（`integer`，預設 `6U`，`min = 0`）
+  - `PRINTF_MAX_FLOAT`（`string`，預設 `"1e9"`）
+
+```toml
+[dependencies]
+zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.1", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+```
+
+可透過 `mcpp why defines` 檢視巨集的最終解析值與來源。
+
 ## 建置與測試
 
 ```sh

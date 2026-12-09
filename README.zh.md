@@ -74,6 +74,24 @@ int main() {
 
 C 代码可直接 `#include <printf.h>`，沿用上游原有的宏 API（`printf` 展开为 `printf_` 等）。
 
+## 配置项
+
+上游 `printf_config_template.h` 中的全部编译期配置均已通过 `mcpp` 的 `[features]`（[ADR-0002](docs/adr/0002-boolean-macro-features.zh.md)）与 `[defines.<MACRO>]`（[ADR-0003](docs/adr/0003-assignable-macro-defines.zh.md)，需要 `mcpp >= 2026.12.9.1`）暴露：
+
+- **布尔特性**（`default = []`）：`disable-float`、`disable-exponential`、`disable-long-long`、`disable-ptrdiff-t`、`disable-putchar`。
+- **可赋值宏**（`scope = "private"`）：
+  - `PRINTF_NTOA_BUFFER_SIZE`（`integer`，默认 `32U`，`min = 1`）
+  - `PRINTF_FTOA_BUFFER_SIZE`（`integer`，默认 `32U`，`min = 1`）
+  - `PRINTF_DEFAULT_FLOAT_PRECISION`（`integer`，默认 `6U`，`min = 0`）
+  - `PRINTF_MAX_FLOAT`（`string`，默认 `"1e9"`）
+
+```toml
+[dependencies]
+zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.1", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+```
+
+可通过 `mcpp why defines` 查看宏的最终解析值与来源。
+
 ## 构建与测试
 
 ```sh

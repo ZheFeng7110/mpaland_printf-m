@@ -74,6 +74,24 @@ int main() {
 
 C translation units can `#include <printf.h>` directly and use the standard upstream macro API (`printf` -> `printf_`, etc.).
 
+## Configuration
+
+All compile-time options from upstream `printf_config_template.h` are exposed via `mcpp` `[features]` ([ADR-0002](docs/adr/0002-boolean-macro-features.md)) and `[defines.<MACRO>]` ([ADR-0003](docs/adr/0003-assignable-macro-defines.md), requires `mcpp >= 2026.12.9.1`):
+
+- **Boolean features** (`default = []`): `disable-float`, `disable-exponential`, `disable-long-long`, `disable-ptrdiff-t`, `disable-putchar`.
+- **Assignable macros** (`scope = "private"`):
+  - `PRINTF_NTOA_BUFFER_SIZE` (`integer`, default `32U`, `min = 1`)
+  - `PRINTF_FTOA_BUFFER_SIZE` (`integer`, default `32U`, `min = 1`)
+  - `PRINTF_DEFAULT_FLOAT_PRECISION` (`integer`, default `6U`, `min = 0`)
+  - `PRINTF_MAX_FLOAT` (`string`, default `"1e9"`)
+
+```toml
+[dependencies]
+zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.1", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+```
+
+Inspect resolved macro values with `mcpp why defines`.
+
 ## Build & Test
 
 ```sh
