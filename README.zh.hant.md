@@ -21,7 +21,7 @@
 使用預設範本建立新專案：
 
 ```sh
-mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2.1
+mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2.2
 cd myapp
 mcpp run
 ```
@@ -30,7 +30,7 @@ mcpp run
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = "4.2.2.1"
+zhefeng7110.mwrap.mpaland_printf = "4.2.2.2"
 ```
 
 ### C++23 模組用法
@@ -87,7 +87,7 @@ C 程式碼可直接 `#include <printf.h>`，沿用上游原有的巨集 API（`
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.1", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.2", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
 ```
 
 可透過 `mcpp why defines` 檢視巨集的最終解析值與來源。

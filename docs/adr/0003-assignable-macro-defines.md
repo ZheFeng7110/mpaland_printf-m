@@ -71,7 +71,7 @@ Downstream packages configure the library on the dependency edge:
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.1", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.2", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
 ```
 
 Resolved macro values and their origins (`default`, `decision`, `request`) can be inspected with `mcpp why defines`.

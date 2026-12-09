@@ -6,6 +6,18 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。封装包版本号遵循 `mwrap` 规范 `<upstream-version>[.<rev>]`，基于上游 [`mpaland/printf`](https://github.com/mpaland/printf)。
 
+## [4.2.2.2] - 2026-12-09
+
+### 新增
+
+- 在 `mcpp.toml` 中将 `upstream/printf/printf_config_template.h` 剩余的 4 个数值型编译期配置宏映射为可赋值宏 `[defines.<MACRO>]`（`scope = "private"`）：
+  - `PRINTF_NTOA_BUFFER_SIZE`（`integer`，默认 `32U`，`min = 1`）
+  - `PRINTF_FTOA_BUFFER_SIZE`（`integer`，默认 `32U`，`min = 1`）
+  - `PRINTF_DEFAULT_FLOAT_PRECISION`（`integer`，默认 `6U`，`min = 0`）
+  - `PRINTF_MAX_FLOAT`（`string`，默认 `"1e9"`）
+- 在 `mcpp.toml` 中添加 `[package] mcpp = ">=2026.12.9.1"` 版本下界，并将 `.xlings.json` 升级至 `mcpp 2026.12.9.1`。
+- 新增 [ADR 0003](docs/adr/0003-assignable-macro-defines.zh.md) 记录可赋值宏适配决策，并在 `README*.md` 中补充 `[features]` 与 `defines` 的配置说明。
+
 ## [4.2.2.1] - 2026-12-08
 
 ### 新增
@@ -28,5 +40,6 @@
 - 提供 C（`<printf.h>`）、C++ 头文件（`<mpaland/printf.hpp>`）与 C++23 模块（`import zhefeng7110.mwrap.mpaland_printf;`）双模式封装。
 - 配套冒烟测试（`tests/c_smoke_test.c`、`tests/header_smoke_test.cpp`、`tests/module_smoke_test.cpp`）、基础示例（`examples/basic/`）、工程模板（`templates/basic/`）及架构文档（`docs/`）。
 
+[4.2.2.2]: https://github.com/ZheFeng7110/mpaland_printf-m/compare/mwrap-4.2.2.1...mwrap-4.2.2.2
 [4.2.2.1]: https://github.com/ZheFeng7110/mpaland_printf-m/compare/mwrap-4.2.2...mwrap-4.2.2.1
 [4.2.2]: https://github.com/ZheFeng7110/mpaland_printf-m/releases/tag/mwrap-4.2.2

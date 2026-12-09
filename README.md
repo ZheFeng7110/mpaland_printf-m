@@ -21,7 +21,7 @@ This repository packages Marco Paland's tiny, thread-safe `printf` implementatio
 Create a new project from the default template:
 
 ```sh
-mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2.1
+mcpp new myapp --template zhefeng7110.mwrap.mpaland_printf@4.2.2.2
 cd myapp
 mcpp run
 ```
@@ -30,7 +30,7 @@ Or add the dependency to an existing `mcpp.toml`:
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = "4.2.2.1"
+zhefeng7110.mwrap.mpaland_printf = "4.2.2.2"
 ```
 
 ### C++23 Module
@@ -87,7 +87,7 @@ All compile-time options from upstream `printf_config_template.h` are exposed vi
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.1", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.2", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
 ```
 
 Inspect resolved macro values with `mcpp why defines`.

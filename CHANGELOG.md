@@ -6,6 +6,18 @@ All notable changes to the `zhefeng7110.mwrap.mpaland_printf` wrapper package wi
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Wrapper versions follow the `mwrap` convention `<upstream-version>[.<rev>]` on top of upstream [`mpaland/printf`](https://github.com/mpaland/printf).
 
+## [4.2.2.2] - 2026-12-09
+
+### Added
+
+- Mapped the 4 remaining numeric compile-time configuration macros from `upstream/printf/printf_config_template.h` to `[defines.<MACRO>]` in `mcpp.toml` (`scope = "private"`):
+  - `PRINTF_NTOA_BUFFER_SIZE` (`integer`, default `32U`, `min = 1`)
+  - `PRINTF_FTOA_BUFFER_SIZE` (`integer`, default `32U`, `min = 1`)
+  - `PRINTF_DEFAULT_FLOAT_PRECISION` (`integer`, default `6U`, `min = 0`)
+  - `PRINTF_MAX_FLOAT` (`string`, default `"1e9"`)
+- Added `[package] mcpp = ">=2026.12.9.1"` in `mcpp.toml` and updated `.xlings.json` to `mcpp 2026.12.9.1`.
+- Added [ADR 0003](docs/adr/0003-assignable-macro-defines.md) documenting the assignable macro mapping and documented both `[features]` and `defines` configuration options in `README*.md`.
+
 ## [4.2.2.1] - 2026-12-08
 
 ### Added
@@ -28,5 +40,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Dual-mode wrapper supporting C (`<printf.h>`), C++ headers (`<mpaland/printf.hpp>`), and C++23 modules (`import zhefeng7110.mwrap.mpaland_printf;`).
 - Smoke tests (`tests/c_smoke_test.c`, `tests/header_smoke_test.cpp`, `tests/module_smoke_test.cpp`), basic example (`examples/basic/`), project template (`templates/basic/`), and architecture documentation (`docs/`).
 
+[4.2.2.2]: https://github.com/ZheFeng7110/mpaland_printf-m/compare/mwrap-4.2.2.1...mwrap-4.2.2.2
 [4.2.2.1]: https://github.com/ZheFeng7110/mpaland_printf-m/compare/mwrap-4.2.2...mwrap-4.2.2.1
 [4.2.2]: https://github.com/ZheFeng7110/mpaland_printf-m/releases/tag/mwrap-4.2.2
