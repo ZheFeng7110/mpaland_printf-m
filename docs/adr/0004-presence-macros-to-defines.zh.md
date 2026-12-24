@@ -152,7 +152,7 @@ inline constexpr double       PRINTF_MAX_FLOAT               = k_max_float;
 由于 `scope = "private"` 不会将 `-D` 传播给消费方编译单元：
 
 - **`src/mpaland_printf.cppm`（模块消费方）**：作为 `mpaland_printf` 包自身的编译单元，仍能看到 `PRINTF_DISABLE_SUPPORT_PUTCHAR`，因此 `#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR` 可正常在设为 `1` 时取消导出 `mpaland::printf` / `mpaland::vprintf`。
-- **`include/mpaland/printf.hpp`（头文件消费方）——已知限制**：当下游翻译单元直接 `#include <mpaland/printf.hpp>` 时，该单元看不到 `scope = "private"` 的宏定义（仅在 `src/mpaland_printf.cppm` 的 GMF 中包含时可见）。因此在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 的构建中，头文件消费方不能调用 `mpaland::printf` / `mpaland::vprintf`（否则链接会因缺少 `::vprintf_` 报错）。此项作为**已知限制**接受，不再为头文件侧单独生成配置头；在启用 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 时**推荐用户改用 C++23 模块**（`import zhefeng7110.mwrap.mpaland_printf;`）。
+- **`include/mpaland/printf.hpp` 与 `upstream/printf/printf.h`（C++ 头文件与 C 消费方）——已知限制**：当下游翻译单元直接 `#include` 时看不到 `scope = "private"` 的宏定义（且上游 `printf.h` 本身也无条件声明 `printf_` / `vprintf_`，未加 `#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR` 保护）。`printf.hpp` 仅在 `src/mpaland_printf.cppm` 的 GMF 中包含时可见；因此在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 的构建中，直接包含 `<mpaland/printf.hpp>` 的 C++ 消费方不能调用 `mpaland::printf` / `mpaland::vprintf`（链接报缺少 `::vprintf_`），直接包含 `<printf.h>` 的外部 C 消费方也不能调用 `printf` / `vprintf`（链接报缺少 `printf_` / `vprintf_`）。此项作为**已知限制**接受，不再为头文件侧单独生成配置头；在启用 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 时**推荐用户改用 C++23 模块**（`import zhefeng7110.mwrap.mpaland_printf;`）。
 - **冒烟测试（`tests/`）**：[`tests/header_smoke_test.cpp`](../../tests/header_smoke_test.cpp#L118-L125)、[`tests/module_smoke_test.cpp`](../../tests/module_smoke_test.cpp#L115-L122) 与 [`tests/c_smoke_test.c`](../../tests/c_smoke_test.c) 当前直接通过 `#ifdef PRINTF_DISABLE_SUPPORT_*` 检查；改为 `scope = "private"` 后，C++ 测试应改为读取 `mpaland_printf::macros::*`。
 
 ### 2.4 消费方用法
@@ -187,7 +187,7 @@ static_assert(pm::PRINTF_NTOA_BUFFER_SIZE == 64U);
   - 原先使用 `features = ["disable-*"]` 或 `--features mpaland_printf/disable-*` 的下游消费方需迁移至 `defines = { PRINTF_DISABLE_SUPPORT_* = 1 }`（需要锁定启用时可显式写 `= false`）。
   - 下游 C++ 消费方及测试不再能依赖 `mpaland_printf` 向外传播 `#ifdef PRINTF_DISABLE_SUPPORT_*` 宏。
 - **已知限制**：
-  - 在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 的构建中，直接 `#include <mpaland/printf.hpp>` 的头文件消费方无法看到该 `scope = "private"` 宏，因此不能调用 `mpaland::printf` / `mpaland::vprintf`（否则链接会因缺少 `::vprintf_` 报错）；推荐在此场景下改用 C++23 模块（`import zhefeng7110.mwrap.mpaland_printf;`）。
+  - 在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 的构建中，直接 `#include <mpaland/printf.hpp>` 的 C++ 消费方与直接 `#include <printf.h>` 的 C 消费方都无法看到该 `scope = "private"` 宏（且上游 `printf.h` 无条件声明 `printf_` / `vprintf_`），因此不得调用 `mpaland::printf` / `mpaland::vprintf`（链接报缺少 `::vprintf_`）或 `printf` / `vprintf`（链接报缺少 `printf_` / `vprintf_`）；推荐在此场景下改用 C++23 模块（`import zhefeng7110.mwrap.mpaland_printf;`）。
 - **后续实施清单**（本次仅更新 ADR 文档，实际代码与配置修改留待后续提交完成）：
   1. 将 `.xlings.json` 与 `mcpp.toml` 的 `[package] mcpp` 更新为 `2026.12.20.1` / `>=2026.12.20.1`。
   2. 移除 `mcpp.toml` 中的 `[features]`，添加上述 5 个 `scope = "private"` 的 `[defines.PRINTF_DISABLE_SUPPORT_*]` 声明。

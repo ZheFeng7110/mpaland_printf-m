@@ -106,7 +106,7 @@ static_assert(!pm::PRINTF_DISABLE_SUPPORT_FLOAT);
 static_assert(pm::PRINTF_NTOA_BUFFER_SIZE == 64U);
 ```
 
-> **已知限制（`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`）：** 由于 `scope = "private"` 不会将 `-D` 传播到消费方编译单元，直接 `#include <mpaland/printf.hpp>` 的消费方仍会看到 `mpaland::printf` / `mpaland::vprintf` 声明，在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 构建下不得调用它们（否则链接会因缺少 `::vprintf_` 报错）。禁用 `_putchar` 时推荐使用 C++23 模块（`import zhefeng7110.mwrap.mpaland_printf;`）。
+> **已知限制（`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`）：** 由于 `scope = "private"` 不会将 `-D` 传播到消费方编译单元（且上游 `<printf.h>` 本身也无条件声明 `printf_` / `vprintf_`），直接 `#include <mpaland/printf.hpp>` 的 C++ 消费方仍会看到 `mpaland::printf` / `mpaland::vprintf` 声明，直接 `#include <printf.h>` 的 C 消费方仍会看到 `printf` / `vprintf` 声明；在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 构建下不得调用它们（否则链接分别会因缺少 `::vprintf_` 或 `printf_` / `vprintf_` 报错）。禁用 `_putchar` 时推荐使用 C++23 模块（`import zhefeng7110.mwrap.mpaland_printf;`）。
 
 可通过 `mcpp why defines` 查看宏的最终解析值与来源。
 

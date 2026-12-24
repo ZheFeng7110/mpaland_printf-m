@@ -106,7 +106,7 @@ static_assert(!pm::PRINTF_DISABLE_SUPPORT_FLOAT);
 static_assert(pm::PRINTF_NTOA_BUFFER_SIZE == 64U);
 ```
 
-> **Known Limitation (`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`):** Because `scope = "private"` does not propagate `-D` flags to consumer translation units, direct `#include <mpaland/printf.hpp>` consumers still see declarations of `mpaland::printf` and `mpaland::vprintf` and must not call them when `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` (linking fails on undefined `::vprintf_`). Use the C++23 module (`import zhefeng7110.mwrap.mpaland_printf;`) instead when disabling `_putchar`.
+> **Known Limitation (`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`):** Because `scope = "private"` does not propagate `-D` flags to consumer translation units (and upstream `<printf.h>` also unconditionally declares `printf_` / `vprintf_`), direct `#include <mpaland/printf.hpp>` C++ consumers still see `mpaland::printf` / `mpaland::vprintf` and C `#include <printf.h>` consumers still see `printf` / `vprintf`. Do not call them when `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` (linking fails on undefined `::vprintf_` for C++ header consumers, or `printf_` / `vprintf_` for C consumers). Use the C++23 module (`import zhefeng7110.mwrap.mpaland_printf;`) instead when disabling `_putchar`.
 
 Inspect resolved macro values and origins with `mcpp why defines`.
 

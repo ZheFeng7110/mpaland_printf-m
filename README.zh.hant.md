@@ -106,7 +106,7 @@ static_assert(!pm::PRINTF_DISABLE_SUPPORT_FLOAT);
 static_assert(pm::PRINTF_NTOA_BUFFER_SIZE == 64U);
 ```
 
-> **已知限制（`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`）：** 由於 `scope = "private"` 不會將 `-D` 傳播至消費方轉譯單元，直接 `#include <mpaland/printf.hpp>` 的消費方仍會看到 `mpaland::printf` / `mpaland::vprintf` 宣告，在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 建置下不得呼叫它們（否則連結會因缺少 `::vprintf_` 報錯）。停用 `_putchar` 時建議改用 C++23 模組（`import zhefeng7110.mwrap.mpaland_printf;`）。
+> **已知限制（`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`）：** 由於 `scope = "private"` 不會將 `-D` 傳播至消費方轉譯單元（且上游 `<printf.h>` 本身也無條件宣告 `printf_` / `vprintf_`），直接 `#include <mpaland/printf.hpp>` 的 C++ 消費方仍會看到 `mpaland::printf` / `mpaland::vprintf` 宣告，直接 `#include <printf.h>` 的 C 消費方仍會看到 `printf` / `vprintf` 宣告；在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 建置下不得呼叫它們（否則連結分別會因缺少 `::vprintf_` 或 `printf_` / `vprintf_` 報錯）。停用 `_putchar` 時建議改用 C++23 模組（`import zhefeng7110.mwrap.mpaland_printf;`）。
 
 可透過 `mcpp why defines` 檢視巨集的最終解析值與來源。
 
