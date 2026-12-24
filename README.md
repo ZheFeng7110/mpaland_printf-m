@@ -13,6 +13,7 @@ This repository packages Marco Paland's tiny, thread-safe `printf` implementatio
 ## Modules
 
 - `import zhefeng7110.mwrap.mpaland_printf;`: exports `mpaland::printf`, `mpaland::vprintf`, `mpaland::sprintf`, `mpaland::snprintf`, `mpaland::vsnprintf`, `mpaland::fctprintf`, and `mpaland::vfctprintf`.
+- `import zhefeng7110.mwrap.mpaland_printf.macros;`: exports `inline constexpr` constants in `mpaland_printf::macros` for all 9 effective configuration macros.
 
 > More architecture details -> [ADR-0001](docs/adr/0001-mwrap-architecture.md)
 
@@ -76,10 +77,15 @@ C translation units can `#include <printf.h>` directly and use the standard upst
 
 ## Configuration
 
-All compile-time options from upstream `printf_config_template.h` are exposed via `mcpp` `[features]` ([ADR-0002](docs/adr/0002-boolean-macro-features.md)) and `[defines.<MACRO>]` ([ADR-0003](docs/adr/0003-assignable-macro-defines.md), requires `mcpp >= 2026.12.9.1`):
+All 9 compile-time options from upstream `printf_config_template.h` are exposed uniformly via `mcpp` `[defines.<MACRO>]` with `scope = "private"` ([ADR-0003](docs/adr/0003-assignable-macro-defines.md), [ADR-0004](docs/adr/0004-presence-macros-to-defines.md); requires `mcpp >= 2026.12.20.1`):
 
-- **Boolean features** (`default = []`): `disable-float`, `disable-exponential`, `disable-long-long`, `disable-ptrdiff-t`, `disable-putchar`.
-- **Assignable macros** (`scope = "private"`):
+- **Boolean disable switches** (`integer`, `default = false`, `min = 1`, `max = 1`; set to `1` to disable, or `false` to explicitly keep undefined/enabled):
+  - `PRINTF_DISABLE_SUPPORT_FLOAT`
+  - `PRINTF_DISABLE_SUPPORT_EXPONENTIAL`
+  - `PRINTF_DISABLE_SUPPORT_LONG_LONG`
+  - `PRINTF_DISABLE_SUPPORT_PTRDIFF_T`
+  - `PRINTF_DISABLE_SUPPORT_PUTCHAR`
+- **Numeric macros**:
   - `PRINTF_NTOA_BUFFER_SIZE` (`integer`, default `32U`, `min = 1`)
   - `PRINTF_FTOA_BUFFER_SIZE` (`integer`, default `32U`, `min = 1`)
   - `PRINTF_DEFAULT_FLOAT_PRECISION` (`integer`, default `6U`, `min = 0`)
@@ -87,10 +93,22 @@ All compile-time options from upstream `printf_config_template.h` are exposed vi
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.2", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+zhefeng7110.mwrap.mpaland_printf = { version = "<next-version>", defines = { PRINTF_DISABLE_SUPPORT_PUTCHAR = 1, PRINTF_DISABLE_SUPPORT_FLOAT = false, PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
 ```
 
-Inspect resolved macro values with `mcpp why defines`.
+Because all 9 macros use `scope = "private"`, read their effective values in C++23 via `zhefeng7110.mwrap.mpaland_printf.macros` rather than preprocessor `#ifdef` checks:
+
+```cpp
+import zhefeng7110.mwrap.mpaland_printf.macros;
+
+namespace pm = mpaland_printf::macros;
+static_assert(!pm::PRINTF_DISABLE_SUPPORT_FLOAT);
+static_assert(pm::PRINTF_NTOA_BUFFER_SIZE == 64U);
+```
+
+> **Known Limitation (`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`):** Because `scope = "private"` does not propagate `-D` flags to consumer translation units, direct `#include <mpaland/printf.hpp>` consumers still see declarations of `mpaland::printf` and `mpaland::vprintf` and must not call them when `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` (linking fails on undefined `::vprintf_`). Use the C++23 module (`import zhefeng7110.mwrap.mpaland_printf;`) instead when disabling `_putchar`.
+
+Inspect resolved macro values and origins with `mcpp why defines`.
 
 ## Build & Test
 

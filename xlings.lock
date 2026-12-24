@@ -1,0 +1,9 @@
+# Written by xlings; commit it with xlings.toml and do not edit it.
+version = 1
+
+[[package]]
+id = "xim:mcpp"
+version = "2026.12.20.1"
+platform = "linux-x86_64"
+index = "xim@b4fee843"
+sha256 = "1271e5db78cc13a22f4dd3c945d88e4b8b6eeb3faaf1f6e6c1bb9281bb8591f5"

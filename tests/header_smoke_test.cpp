@@ -4,14 +4,41 @@
 #error "mpaland/printf.hpp must undefine upstream printf macros"
 #endif
 
+// Package-internal tests receive scope = "private" defines (unlike external consumers).
+// Save PUTCHAR before #undef so pm::PRINTF_* names are not macro-expanded below.
+#ifdef PRINTF_DISABLE_SUPPORT_PUTCHAR
+#define TEST_DISABLE_PUTCHAR 1
+#endif
+#undef PRINTF_DISABLE_SUPPORT_FLOAT
+#undef PRINTF_DISABLE_SUPPORT_EXPONENTIAL
+#undef PRINTF_DISABLE_SUPPORT_LONG_LONG
+#undef PRINTF_DISABLE_SUPPORT_PTRDIFF_T
+#undef PRINTF_DISABLE_SUPPORT_PUTCHAR
+#undef PRINTF_NTOA_BUFFER_SIZE
+#undef PRINTF_FTOA_BUFFER_SIZE
+#undef PRINTF_DEFAULT_FLOAT_PRECISION
+#undef PRINTF_MAX_FLOAT
+
 import std;
 import mcpplibs.mtest;
+import zhefeng7110.mwrap.mpaland_printf.macros;
 
 using namespace mcpplibs::mtest;
+namespace pm = mpaland_printf::macros;
+
+static_assert(std::is_same_v<decltype(pm::PRINTF_DISABLE_SUPPORT_FLOAT), const bool>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_DISABLE_SUPPORT_EXPONENTIAL), const bool>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_DISABLE_SUPPORT_LONG_LONG), const bool>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_DISABLE_SUPPORT_PTRDIFF_T), const bool>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_DISABLE_SUPPORT_PUTCHAR), const bool>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_NTOA_BUFFER_SIZE), const unsigned int>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_FTOA_BUFFER_SIZE), const unsigned int>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_DEFAULT_FLOAT_PRECISION), const unsigned int>);
+static_assert(std::is_same_v<decltype(pm::PRINTF_MAX_FLOAT), const double>);
 
 namespace {
 
-#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
+#ifndef TEST_DISABLE_PUTCHAR
 std::string g_putchar_buf;
 
 struct PutcharGuard {
@@ -25,7 +52,7 @@ int call_vprintf(const char* fmt, ...) {
     va_end(va);
     return ret;
 }
-#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
+#endif // TEST_DISABLE_PUTCHAR
 
 int call_vsnprintf(char* buf, std::size_t count, const char* fmt, ...) {
     va_list va;
@@ -49,14 +76,14 @@ void append_char(char ch, void* arg) {
 
 } // namespace
 
-#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
+#ifndef TEST_DISABLE_SUPPORT_PUTCHAR
 extern "C" void _putchar(char character) {
     g_putchar_buf.push_back(character);
 }
 #endif
 
 UTest header_smoke{"mpaland/printf.hpp smoke tests", [] {
-#ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
+#ifndef TEST_DISABLE_SUPPORT_PUTCHAR
     "printf"_test = [] {
         PutcharGuard guard;
         const int n = mpaland::printf("hi %s %d", "hdr", 42);
@@ -70,7 +97,7 @@ UTest header_smoke{"mpaland/printf.hpp smoke tests", [] {
         expect(eq(n, 4));
         expect(eq(g_putchar_buf, std::string("v=2a")));
     };
-#endif // PRINTF_DISABLE_SUPPORT_PUTCHAR
+#endif // TEST_DISABLE_PUTCHAR
 
     "sprintf"_test = [] {
         char buf[64]{};
@@ -115,17 +142,21 @@ UTest header_smoke{"mpaland/printf.hpp smoke tests", [] {
     "feature_flags"_test = [] {
         char buf[64]{};
         mpaland::snprintf(buf, sizeof(buf), "%.2f", 3.14);
-#ifdef PRINTF_DISABLE_SUPPORT_FLOAT
-        expect(eq(std::string(buf), std::string("f")));
-#else
-        expect(eq(std::string(buf), std::string("3.14")));
-#endif
+        if constexpr (pm::PRINTF_DISABLE_SUPPORT_FLOAT) {
+            expect(eq(std::string(buf), std::string("f")));
+        } else {
+            expect(eq(std::string(buf), std::string("3.14")));
+        }
 
         mpaland::snprintf(buf, sizeof(buf), "%.1e", 10.0);
-#if defined(PRINTF_DISABLE_SUPPORT_FLOAT) || defined(PRINTF_DISABLE_SUPPORT_EXPONENTIAL)
-        expect(eq(std::string(buf), std::string("e")));
-#else
-        expect(eq(std::string(buf), std::string("1.0e+01")));
-#endif
+        if constexpr (pm::PRINTF_DISABLE_SUPPORT_FLOAT || pm::PRINTF_DISABLE_SUPPORT_EXPONENTIAL) {
+            expect(eq(std::string(buf), std::string("e")));
+        } else {
+            expect(eq(std::string(buf), std::string("1.0e+01")));
+        }
+
+        expect(pm::PRINTF_NTOA_BUFFER_SIZE >= 1U);
+        expect(pm::PRINTF_FTOA_BUFFER_SIZE >= 1U);
+        expect(pm::PRINTF_MAX_FLOAT > 0.0);
     };
 }};

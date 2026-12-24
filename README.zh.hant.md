@@ -13,6 +13,7 @@
 ## Modules
 
 - `import zhefeng7110.mwrap.mpaland_printf;`：匯出 `mpaland::printf`、`mpaland::vprintf`、`mpaland::sprintf`、`mpaland::snprintf`、`mpaland::vsnprintf`、`mpaland::fctprintf` 與 `mpaland::vfctprintf`。
+- `import zhefeng7110.mwrap.mpaland_printf.macros;`：在 `mpaland_printf::macros` 命名空間下匯出全部 9 個設定巨集生效值的 `inline constexpr` 常數。
 
 > 更多架構決策細節 -> [ADR-0001](docs/adr/0001-mwrap-architecture.zh.md)
 
@@ -76,10 +77,15 @@ C 程式碼可直接 `#include <printf.h>`，沿用上游原有的巨集 API（`
 
 ## 設定項目
 
-上游 `printf_config_template.h` 中的全部編譯期設定均已透過 `mcpp` 的 `[features]`（[ADR-0002](docs/adr/0002-boolean-macro-features.zh.md)）與 `[defines.<MACRO>]`（[ADR-0003](docs/adr/0003-assignable-macro-defines.zh.md)，需要 `mcpp >= 2026.12.9.1`）提供：
+上游 `printf_config_template.h` 中的全部 9 個編譯期設定巨集均已統一透過 `mcpp` 的 `[defines.<MACRO>]`（`scope = "private"`）提供（[ADR-0003](docs/adr/0003-assignable-macro-defines.zh.md)、[ADR-0004](docs/adr/0004-presence-macros-to-defines.zh.md)，需要 `mcpp >= 2026.12.20.1`）：
 
-- **布林特性**（`default = []`）：`disable-float`、`disable-exponential`、`disable-long-long`、`disable-ptrdiff-t`、`disable-putchar`。
-- **可賦值巨集**（`scope = "private"`）：
+- **布林停用開關**（`integer`，`default = false`，`min = 1`，`max = 1`；設為 `1` 表示停用，設為 `false` 表示明確保持未定義/啟用）：
+  - `PRINTF_DISABLE_SUPPORT_FLOAT`
+  - `PRINTF_DISABLE_SUPPORT_EXPONENTIAL`
+  - `PRINTF_DISABLE_SUPPORT_LONG_LONG`
+  - `PRINTF_DISABLE_SUPPORT_PTRDIFF_T`
+  - `PRINTF_DISABLE_SUPPORT_PUTCHAR`
+- **數值型巨集**：
   - `PRINTF_NTOA_BUFFER_SIZE`（`integer`，預設 `32U`，`min = 1`）
   - `PRINTF_FTOA_BUFFER_SIZE`（`integer`，預設 `32U`，`min = 1`）
   - `PRINTF_DEFAULT_FLOAT_PRECISION`（`integer`，預設 `6U`，`min = 0`）
@@ -87,8 +93,20 @@ C 程式碼可直接 `#include <printf.h>`，沿用上游原有的巨集 API（`
 
 ```toml
 [dependencies]
-zhefeng7110.mwrap.mpaland_printf = { version = "4.2.2.2", features = ["disable-putchar"], defines = { PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
+zhefeng7110.mwrap.mpaland_printf = { version = "<next-version>", defines = { PRINTF_DISABLE_SUPPORT_PUTCHAR = 1, PRINTF_DISABLE_SUPPORT_FLOAT = false, PRINTF_NTOA_BUFFER_SIZE = 64, PRINTF_DEFAULT_FLOAT_PRECISION = 2, PRINTF_MAX_FLOAT = "1e6" } }
 ```
+
+由於全部 9 個巨集均為 `scope = "private"`，下游 C++23 程式碼應透過 `zhefeng7110.mwrap.mpaland_printf.macros` 模組讀取最終生效值，而非前處理器 `#ifdef`：
+
+```cpp
+import zhefeng7110.mwrap.mpaland_printf.macros;
+
+namespace pm = mpaland_printf::macros;
+static_assert(!pm::PRINTF_DISABLE_SUPPORT_FLOAT);
+static_assert(pm::PRINTF_NTOA_BUFFER_SIZE == 64U);
+```
+
+> **已知限制（`PRINTF_DISABLE_SUPPORT_PUTCHAR = 1`）：** 由於 `scope = "private"` 不會將 `-D` 傳播至消費方轉譯單元，直接 `#include <mpaland/printf.hpp>` 的消費方仍會看到 `mpaland::printf` / `mpaland::vprintf` 宣告，在 `PRINTF_DISABLE_SUPPORT_PUTCHAR = 1` 建置下不得呼叫它們（否則連結會因缺少 `::vprintf_` 報錯）。停用 `_putchar` 時建議改用 C++23 模組（`import zhefeng7110.mwrap.mpaland_printf;`）。
 
 可透過 `mcpp why defines` 檢視巨集的最終解析值與來源。
 

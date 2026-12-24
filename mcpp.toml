@@ -8,23 +8,50 @@ license     = "Apache-2.0"
 authors     = ["ZheFeng7110", "mcpp-community"]
 repo        = "https://github.com/ZheFeng7110/mpaland_printf-m"
 platforms   = ["linux", "macos", "windows"]
-mcpp        = ">=2026.12.9.1"
+mcpp        = ">=2026.12.20.1"
 
 [targets.mpaland_printf]
 kind = "lib"
 
 [build]
-sources      = ["src/mpaland_printf.cppm", "upstream/printf/printf.c"]
+sources      = ["src/mpaland_printf.cppm", "src/macros.cppm", "upstream/printf/printf.c"]
 include_dirs = ["include", "upstream/printf"]
 c_standard   = "c99"
 
-[features]
-default             = []
-disable-float       = { defines = ["PRINTF_DISABLE_SUPPORT_FLOAT"] }
-disable-exponential = { defines = ["PRINTF_DISABLE_SUPPORT_EXPONENTIAL"] }
-disable-long-long   = { defines = ["PRINTF_DISABLE_SUPPORT_LONG_LONG"] }
-disable-ptrdiff-t   = { defines = ["PRINTF_DISABLE_SUPPORT_PTRDIFF_T"] }
-disable-putchar     = { defines = ["PRINTF_DISABLE_SUPPORT_PUTCHAR"] }
+[defines.PRINTF_DISABLE_SUPPORT_FLOAT]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+scope   = "private"
+
+[defines.PRINTF_DISABLE_SUPPORT_EXPONENTIAL]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+scope   = "private"
+
+[defines.PRINTF_DISABLE_SUPPORT_LONG_LONG]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+scope   = "private"
+
+[defines.PRINTF_DISABLE_SUPPORT_PTRDIFF_T]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+scope   = "private"
+
+[defines.PRINTF_DISABLE_SUPPORT_PUTCHAR]
+type    = "integer"
+default = false
+min     = 1
+max     = 1
+scope   = "private"
 
 [defines.PRINTF_NTOA_BUFFER_SIZE]
 type    = "integer"

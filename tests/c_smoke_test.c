@@ -11,6 +11,8 @@
 #error "printf.h must define upstream printf macros in C mode"
 #endif
 
+/* Package-internal tests still receive scope = "private" defines;
+ * external C consumers do not see PRINTF_DISABLE_SUPPORT_* macros. */
 #ifndef PRINTF_DISABLE_SUPPORT_PUTCHAR
 static char g_putchar_buf[128];
 static size_t g_putchar_len = 0;

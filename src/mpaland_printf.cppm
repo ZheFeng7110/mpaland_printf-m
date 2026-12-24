@@ -2,6 +2,7 @@ module;
 #include <mpaland/printf.hpp>
 
 export module zhefeng7110.mwrap.mpaland_printf;
+export import zhefeng7110.mwrap.mpaland_printf.macros;
 
 export namespace mpaland {
 
