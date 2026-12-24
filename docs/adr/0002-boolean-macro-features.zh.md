@@ -2,11 +2,14 @@
 
 > [English](0002-boolean-macro-features.md) · [简体中文](0002-boolean-macro-features.zh.md)
 
-- **状态**：已采纳（Accepted）
+- **状态**：已被 [ADR 0004](0004-presence-macros-to-defines.zh.md) 取代（Superseded）
 - **日期**：2026-12-08
-- **关联决策**：[ADR 0001](0001-mwrap-architecture.zh.md)
+- **关联决策**：[ADR 0001](0001-mwrap-architecture.zh.md)、[ADR 0004](0004-presence-macros-to-defines.zh.md)
 - **参考文件**：[`upstream/printf/printf_config_template.h`](../../upstream/printf/printf_config_template.h)
 - **上游工具链议题**：[`mcpp-community/mcpp#1066`](https://github.com/mcpp-community/mcpp/issues/1066)
+
+> [!NOTE]
+> 本 ADR 已被 [ADR 0004](0004-presence-macros-to-defines.zh.md) 取代。由于 `[features]` 表示可加集合，而 `mpaland_printf` 的宏配置是全局唯一的，全部 5 个 bool 型宏将迁移为 `[defines.<MACRO>]` 并使用 `default = false` 保持未定义（`mcpp 2026.12.20.1` 支持，[`mcpp#1096`](https://github.com/mcpp-community/mcpp/issues/1096#issuecomment-7887452275)）。下文保留原始记录供历史追溯。
 
 ## 1. 背景
 

@@ -2,11 +2,14 @@
 
 > [English](0002-boolean-macro-features.md) · [简体中文](0002-boolean-macro-features.zh.md)
 
-- **Status**: Accepted
+- **Status**: Superseded by [ADR 0004](0004-presence-macros-to-defines.md)
 - **Date**: 2026-12-08
-- **Related ADR**: [ADR 0001](0001-mwrap-architecture.md)
+- **Related ADR**: [ADR 0001](0001-mwrap-architecture.md), [ADR 0004](0004-presence-macros-to-defines.md)
 - **Reference**: [`upstream/printf/printf_config_template.h`](../../upstream/printf/printf_config_template.h)
 - **Upstream Toolchain Issue**: [`mcpp-community/mcpp#1066`](https://github.com/mcpp-community/mcpp/issues/1066)
+
+> [!NOTE]
+> This ADR has been superseded by [ADR 0004](0004-presence-macros-to-defines.md). Because `[features]` models an additive union while `mpaland_printf`'s configuration macros are globally unique, all 5 boolean macros are migrated to `[defines.<MACRO>]` with `default = false` (supported since `mcpp 2026.12.20.1`, [`mcpp#1096`](https://github.com/mcpp-community/mcpp/issues/1096#issuecomment-7887452275)). The original text is retained below for historical context.
 
 ## 1. Context
 
